@@ -63,10 +63,15 @@
   .upgrade-name { margin-top: 14px; font-size: 22px; font-weight: bold; }
   .upgrade-info { color: #a9a6bd; font-size: 20px; }
   .buy {
-    margin-top: 20px; padding: 16px 32px; border: 0; border-radius: 40px; background: #555;
+    margin-top: 20px; padding: 16px 32px; border: 0; border-radius: 40px; background: linear-gradient(135deg, #4caf50, #2e7d32);
     color: #fff; font: bold 21px Roboto, Arial, sans-serif; cursor: pointer;
   }
   .message { min-height: 24px; margin-top: 14px; color: #ff6b6b; font-weight: bold; font-size: 19px; }
+  .casino-img { display: block; width: 280px; height: 280px; max-width: 100%; margin: 0 auto 20px; object-fit: cover; border-radius: 24px; }
+  .items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .item { padding: 12px 4px; border-radius: 18px; background: rgba(255, 255, 255, .09); font-weight: bold; font-size: 18px; }
+  .item img { display: block; width: 80%; aspect-ratio: 1; margin: 0 auto 8px; object-fit: cover; border-radius: 14px; }
+  .count { color: #00e5ff; font-weight: normal; }
   .hint { margin-top: 18px; color: #a9a6bd; font-size: 18px; }
 </style>
 </head>
@@ -79,10 +84,10 @@
     <div class="toolbar">
       <button class="tool" type="button" id="openDonate"><img src="2.png" alt="2"></button>
       <button class="tool trash" type="button" id="reset" aria-label="Удалить прогресс">🗑️</button>
-      <button class="tool" type="button"><img src="4.png" alt="4"></button>
+      <button class="tool" type="button" id="openInventory"><img src="4.png" alt="4"></button>
       <button class="tool" type="button" id="openShop"><img src="5.png" alt="5"></button>
       <button class="tool" type="button"><img src="6.png" alt="6"></button>
-      <button class="tool" type="button"><img src="7.png" alt="7"></button>
+      <button class="tool" type="button" id="openCasino"><img src="7.png" alt="7"></button>
     </div>
 
     <div class="score">Кликов: <span id="score">0</span></div>
@@ -98,6 +103,23 @@
       <button class="back" type="button">← Вернуться к птице</button>
       <h2>Донат</h2>
       <img class="donate-img" src="3.png" alt="Донат">
+    </section>
+
+    <section id="casino" hidden>
+      <button class="back" type="button">← Вернуться к птице</button>
+      <h2>Бурмалда-Казино</h2>
+      <p class="power">Испытай удачу за 10 кликов!</p>
+      <p class="power">Кликов: <span id="casinoScore">0</span></p>
+      <img class="casino-img" id="lootImg" src="1.png" alt="Казино">
+      <p class="message" id="casinoMessage"></p>
+      <button class="buy" type="button" id="spin">Депнуть (10 кликов)</button>
+    </section>
+
+    <section id="inventory" hidden>
+      <button class="back" type="button">← Вернуться к птице</button>
+      <h2>Инвентарь персонажей</h2>
+      <div class="items" id="items"></div>
+      <p class="power" id="empty">Пока пусто</p>
     </section>
 
     <section id="shop" hidden>
@@ -138,6 +160,10 @@
     { img: '8.png',  price: 69, power: 8, name: 'Улучшение клика' }
   ];
 
+  const INV_KEY = 'mamaPtitsaInventory';
+  const LOOT = [8, 9, 10, 11, 12];
+  const SPIN_PRICE = 10;
+
   const $ = id => document.getElementById(id);
   const scoreEl = document.getElementById('score');
   const bird = document.getElementById('bird');
@@ -158,8 +184,14 @@
     } catch (e) { return 0; }
   }
 
+  function loadInventory() {
+    try { return JSON.parse(localStorage.getItem(INV_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+
   function save() {
     try {
+      localStorage.setItem(INV_KEY, JSON.stringify(inventory));
       localStorage.setItem(KEY, score);
       localStorage.setItem(LEVEL_KEY, level);
     } catch (e) {}
@@ -169,6 +201,7 @@
 
   let score = load();
   let level = loadLevel();
+  let inventory = loadInventory();
 
   function render() {
     scoreEl.textContent = score;
@@ -178,6 +211,12 @@
     }
     if (bird.getAttribute('src') !== src) bird.src = src;
 
+    $('casinoScore').textContent = score;
+    const owned = LOOT.filter(n => inventory[n]);
+    $('empty').hidden = owned.length > 0;
+    $('items').innerHTML = owned.map(n =>
+      `<div class="item"><img src="${n}.png" alt="${n}">${n}<div class="count">Кол-во: ${Number(inventory[n])}</div></div>`
+    ).join('');
     $('shopScore').textContent = score;
     $('power').textContent = clickPower();
     const next = UPGRADES[level];
@@ -202,7 +241,10 @@
     if (!confirm('Удалить весь прогресс?')) return;
     score = 0;
     level = 0;
+    inventory = {};
+    $('lootImg').src = '1.png';
     try {
+      localStorage.removeItem(INV_KEY);
       localStorage.removeItem(KEY);
       localStorage.removeItem(LEVEL_KEY);
     } catch (e) {}
@@ -211,11 +253,30 @@
   });
 
   function show(name) {
-    ['home', 'donate', 'shop'].forEach(id => $(id).hidden = id !== name);
+    ['home', 'donate', 'shop', 'casino', 'inventory'].forEach(id => $(id).hidden = id !== name);
     // кнопки сверху видны только на главной, корзина тоже
     document.querySelector('.toolbar').hidden = name !== 'home';
     $('message').textContent = '';
+    $('casinoMessage').textContent = '';
+    if (name === 'casino') $('lootImg').src = '1.png';
   }
+
+  $('openCasino').addEventListener('click', () => show('casino'));
+  $('openInventory').addEventListener('click', () => show('inventory'));
+
+  $('spin').addEventListener('click', () => {
+    if (score < SPIN_PRICE) {
+      $('casinoMessage').textContent = 'Не хватает очков';
+      return;
+    }
+    score -= SPIN_PRICE;
+    const n = LOOT[Math.floor(Math.random() * LOOT.length)];
+    inventory[n] = (inventory[n] || 0) + 1;
+    $('lootImg').src = n + '.png';
+    $('casinoMessage').textContent = 'Выпал №' + n;
+    save();
+    render();
+  });
 
   $('openDonate').addEventListener('click', () => show('donate'));
   $('openShop').addEventListener('click', () => show('shop'));
