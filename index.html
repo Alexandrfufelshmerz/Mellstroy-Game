@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>МАМА ПТИЦА: КЛИКЕР</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    min-height: 100vh;
+    font-family: Roboto, Arial, sans-serif;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(180deg, #120c2c 0%, #2a2256 50%, #3d3668 100%) fixed;
+    padding: 28px 12px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  h1 { font-size: clamp(32px, 11vw, 48px); line-height: 1.15; text-shadow: 0 0 22px #ff0a85; }
+  .version {
+    display: inline-block; margin: 14px 0 20px; padding: 7px 18px;
+    background: #ff027f; border-radius: 30px; font-weight: bold;
+    box-shadow: 0 0 14px rgba(255, 2, 127, .5);
+  }
+  .card {
+    max-width: 480px; margin: 0 auto; padding: 22px 16px 28px;
+    background: rgba(255, 255, 255, .06);
+    border: 2px solid rgba(255, 255, 255, .13); border-radius: 28px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, .35);
+  }
+  .toolbar { display: flex; justify-content: center; gap: 8px; }
+  .tool {
+    flex: 1; max-width: 62px; aspect-ratio: 1; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, .1);
+    border: 2px solid rgba(255, 255, 255, .2); border-radius: 15px;
+    cursor: pointer;
+  }
+  .tool img { width: 100%; height: 100%; object-fit: cover; }
+  .tool.trash { border-color: #b83a52; background: rgba(184, 58, 82, .2); font-size: 28px; }
+  .score {
+    margin: 22px 0 18px; font-size: 40px; font-weight: bold;
+    color: #ffd60a; text-shadow: 0 0 16px rgba(255, 214, 10, .55);
+  }
+  .clicker {
+    display: block; width: 100%; max-width: 390px; aspect-ratio: 1; margin: 0 auto;
+    border: 0; background: none; border-radius: 30px; overflow: hidden;
+    box-shadow: 0 0 30px rgba(255, 2, 127, .35);
+    cursor: pointer; touch-action: manipulation; transition: transform .07s;
+  }
+  .clicker.pressed { transform: scale(.95); }
+  .clicker img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .hint { margin-top: 18px; color: #a9a6bd; font-size: 18px; }
+</style>
+</head>
+<body>
+  <h1>МАМА ПТИЦА:<br>КЛИКЕР</h1>
+  <div class="version">Версия 1.0</div>
+
+  <main class="card">
+    <div class="toolbar">
+      <button class="tool" type="button"><img src="2.png" alt="2"></button>
+      <button class="tool trash" type="button" id="reset" aria-label="Удалить прогресс">🗑️</button>
+      <button class="tool" type="button"><img src="4.png" alt="4"></button>
+      <button class="tool" type="button"><img src="5.png" alt="5"></button>
+      <button class="tool" type="button"><img src="6.png" alt="6"></button>
+      <button class="tool" type="button"><img src="7.png" alt="7"></button>
+    </div>
+
+    <div class="score">Кликов: <span id="score">0</span></div>
+
+    <button class="clicker" type="button" id="clicker">
+      <img id="bird" src="8.png" alt="Мама птица">
+    </button>
+
+    <p class="hint">Тапай по маме птице, чтобы набивать очки!</p>
+  </main>
+
+<script>
+  const KEY = 'mamaPtitsaClicks';
+
+  // [с какого количества очков, какая картинка]
+  const STAGES = [
+    [0, '8.png'], [10, '9.png'], [30, '10.png'], [50, '11.png'], [75, '12.png'],
+    [100, '12.png'], [150, '13.png'], [200, '14.png'], [250, '15.png']
+  ];
+
+  const scoreEl = document.getElementById('score');
+  const bird = document.getElementById('bird');
+  const clicker = document.getElementById('clicker');
+
+  // Загружаем картинки заранее, чтобы они менялись без задержки
+  STAGES.forEach(([, src]) => { new Image().src = src; });
+
+  function load() {
+    try { return parseInt(localStorage.getItem(KEY), 10) || 0; }
+    catch (e) { return 0; }
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, score); } catch (e) {}
+  }
+
+  let score = load();
+
+  function render() {
+    scoreEl.textContent = score;
+    let src = STAGES[0][1];
+    for (const [min, file] of STAGES) {
+      if (score >= min) src = file;
+    }
+    if (bird.getAttribute('src') !== src) bird.src = src;
+  }
+
+  clicker.addEventListener('click', () => {
+    score++;
+    save();
+    render();
+    clicker.classList.add('pressed');
+    setTimeout(() => clicker.classList.remove('pressed'), 80);
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    if (!confirm('Удалить весь прогресс?')) return;
+    score = 0;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
