@@ -43,7 +43,7 @@
     color: #ffd60a; text-shadow: 0 0 16px rgba(255, 214, 10, .55);
   }
   .clicker {
-    display: block; width: 100%; max-width: 390px; aspect-ratio: 1; margin: 0 auto;
+    display: block; width: 100%; max-width: 300px; aspect-ratio: 1; margin: 0 auto;
     border: 0; background: none; border-radius: 30px; overflow: hidden;
     box-shadow: 0 0 30px rgba(255, 2, 127, .35);
     cursor: pointer; touch-action: manipulation; transition: transform .07s;
@@ -90,6 +90,11 @@
   .compact .message { min-height: 20px; margin-top: 6px; font-size: 17px; }
   .compact .casino-img { width: min(240px, 30vh); height: min(240px, 30vh); margin-bottom: 0; }
   .compact .donate-img { width: auto; max-width: 100%; max-height: 50vh; }
+  .achievement { margin-top: 10px; padding: 12px 16px; text-align: left; border: 2px solid rgba(255, 255, 255, .1); border-radius: 16px; background: rgba(255, 255, 255, .06); }
+  .achievement b { display: block; color: #ffd60a; font-size: 19px; }
+  .achievement span { color: #a9a6bd; font-size: 17px; }
+  .achievement.locked { opacity: .55; }
+  .achievement.unlocked { border-color: #ffd60a; }
 </style>
 </head>
 <body>
@@ -103,7 +108,7 @@
       <button class="tool trash" type="button" id="reset" aria-label="Удалить прогресс">🗑️</button>
       <button class="tool" type="button" id="openInventory"><img src="4.png" alt="4"></button>
       <button class="tool" type="button" id="openShop"><img src="5.png" alt="5"></button>
-      <button class="tool" type="button"><img src="6.png" alt="6"></button>
+      <button class="tool" type="button" id="openAchievements"><img src="6.png" alt="6"></button>
       <button class="tool" type="button" id="openCasino"><img src="7.png" alt="7"></button>
     </div>
 
@@ -137,6 +142,13 @@
       <h2>Инвентарь персонажей</h2>
       <div class="items" id="items"></div>
       <p class="power" id="empty">Пока пусто</p>
+    </section>
+
+    <section id="achievements" hidden>
+      <button class="back" type="button">← Вернуться к птице</button>
+      <h2>Достижения</h2>
+      <p class="power">Кликай и открывай уникальные ачивки!</p>
+      <div id="achievementList"></div>
     </section>
 
     <section id="shop" hidden>
@@ -178,8 +190,15 @@
   ];
 
   const INV_KEY = 'mamaPtitsaInventory';
-  const LOOT = [8, 9, 10, 11, 12];
+  const LOOT = [8, 9, 10, 11, 12, 16];
   const SPIN_PRICE = 10;
+
+  const TAPS_KEY = 'mamaPtitsaTaps';
+  const ACHIEVEMENTS = [
+    { taps: 67, name: '67' },
+    { taps: 100, name: 'Во-во, нормон' },
+    { taps: 1000, name: 'Это сон?' }
+  ];
 
   const $ = id => document.getElementById(id);
   const scoreEl = document.getElementById('score');
@@ -209,6 +228,7 @@
   function save() {
     try {
       localStorage.setItem(INV_KEY, JSON.stringify(inventory));
+      localStorage.setItem(TAPS_KEY, taps);
       localStorage.setItem(KEY, score);
       localStorage.setItem(LEVEL_KEY, level);
     } catch (e) {}
@@ -219,6 +239,9 @@
   let score = load();
   let level = loadLevel();
   let inventory = loadInventory();
+  // число нажатий считается отдельно: покупки его не уменьшают
+  let taps = 0;
+  try { taps = parseInt(localStorage.getItem(TAPS_KEY), 10) || 0; } catch (e) {}
 
   function render() {
     scoreEl.textContent = score;
@@ -228,11 +251,15 @@
     }
     if (bird.getAttribute('src') !== src) bird.src = src;
 
+    $('achievementList').innerHTML = ACHIEVEMENTS.map(a => {
+      const done = taps >= a.taps;
+      return `<div class="achievement ${done ? 'unlocked' : 'locked'}"><b>${done ? a.name : 'Заблокировано'}</b><span>Нужно кликнуть ${a.taps} раз</span></div>`;
+    }).join('');
     $('casinoScore').textContent = score;
     const owned = LOOT.filter(n => inventory[n]);
     $('empty').hidden = owned.length > 0;
     $('items').innerHTML = owned.map(n =>
-      `<div class="item"><img src="${n}.png" alt="${n}">${n}<div class="count">Кол-во: ${Number(inventory[n])}</div></div>`
+      `<div class="item"><img src="${n}.png" alt="Лут"><div class="count">Кол-во: ${Number(inventory[n])}</div></div>`
     ).join('');
     $('shopScore').textContent = score;
     $('power').textContent = clickPower();
@@ -248,6 +275,7 @@
 
   clicker.addEventListener('click', () => {
     score += clickPower();
+    taps++;
     save();
     render();
     clicker.classList.add('pressed');
@@ -259,9 +287,11 @@
     score = 0;
     level = 0;
     inventory = {};
+    taps = 0;
     $('lootImg').src = '1.png';
     try {
       localStorage.removeItem(INV_KEY);
+      localStorage.removeItem(TAPS_KEY);
       localStorage.removeItem(KEY);
       localStorage.removeItem(LEVEL_KEY);
     } catch (e) {}
@@ -270,7 +300,7 @@
   });
 
   function show(name) {
-    ['home', 'donate', 'shop', 'casino', 'inventory'].forEach(id => $(id).hidden = id !== name);
+    ['home', 'donate', 'shop', 'casino', 'inventory', 'achievements'].forEach(id => $(id).hidden = id !== name);
     // кнопки сверху видны только на главной, корзина тоже
     document.querySelector('.toolbar').hidden = name !== 'home';
     document.body.classList.toggle('compact', name !== 'home');
@@ -280,6 +310,7 @@
     if (name === 'casino') $('lootImg').src = '1.png';
   }
 
+  $('openAchievements').addEventListener('click', () => show('achievements'));
   $('openCasino').addEventListener('click', () => show('casino'));
   $('openInventory').addEventListener('click', () => show('inventory'));
 
@@ -292,7 +323,7 @@
     const n = LOOT[Math.floor(Math.random() * LOOT.length)];
     inventory[n] = (inventory[n] || 0) + 1;
     $('lootImg').src = n + '.png';
-    $('casinoMessage').textContent = 'Выпал №' + n;
+    $('casinoMessage').textContent = '';
     save();
     render();
   });
