@@ -50,6 +50,23 @@
   }
   .clicker.pressed { transform: scale(.95); }
   .clicker img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  [hidden] { display: none !important; }
+  .back {
+    padding: 14px 28px; border: 0; border-radius: 15px; background: #f44336;
+    color: #fff; font: bold 19px Roboto, Arial, sans-serif; cursor: pointer;
+  }
+  h2 { margin: 44px 0 26px; font-size: 34px; }
+  .donate-img { display: block; width: 100%; max-width: 380px; margin: 0 auto; border-radius: 20px; }
+  .power { margin-bottom: 18px; color: #a9a6bd; font-size: 22px; }
+  .upgrade { padding: 24px 14px; border-radius: 24px; background: rgba(255, 255, 255, .08); }
+  .upgrade img { width: 156px; height: 156px; object-fit: cover; border-radius: 16px; }
+  .upgrade-name { margin-top: 14px; font-size: 22px; font-weight: bold; }
+  .upgrade-info { color: #a9a6bd; font-size: 20px; }
+  .buy {
+    margin-top: 20px; padding: 16px 32px; border: 0; border-radius: 40px; background: #555;
+    color: #fff; font: bold 21px Roboto, Arial, sans-serif; cursor: pointer;
+  }
+  .message { min-height: 24px; margin-top: 14px; color: #ff6b6b; font-weight: bold; font-size: 19px; }
   .hint { margin-top: 18px; color: #a9a6bd; font-size: 18px; }
 </style>
 </head>
@@ -58,11 +75,12 @@
   <div class="version">Версия 1.0</div>
 
   <main class="card">
+    <section id="home">
     <div class="toolbar">
-      <button class="tool" type="button"><img src="2.png" alt="2"></button>
+      <button class="tool" type="button" id="openDonate"><img src="2.png" alt="2"></button>
       <button class="tool trash" type="button" id="reset" aria-label="Удалить прогресс">🗑️</button>
       <button class="tool" type="button"><img src="4.png" alt="4"></button>
-      <button class="tool" type="button"><img src="5.png" alt="5"></button>
+      <button class="tool" type="button" id="openShop"><img src="5.png" alt="5"></button>
       <button class="tool" type="button"><img src="6.png" alt="6"></button>
       <button class="tool" type="button"><img src="7.png" alt="7"></button>
     </div>
@@ -74,6 +92,30 @@
     </button>
 
     <p class="hint">Тапай по маме птице, чтобы набивать очки!</p>
+    </section>
+
+    <section id="donate" hidden>
+      <button class="back" type="button">← Вернуться к птице</button>
+      <h2>Донат</h2>
+      <img class="donate-img" src="3.png" alt="Донат">
+    </section>
+
+    <section id="shop" hidden>
+      <button class="back" type="button">← Вернуться к птице</button>
+      <h2>Улучшения клика</h2>
+      <p class="power">Текущая сила клика: +<span id="power">1</span></p>
+      <p class="power">Кликов: <span id="shopScore">0</span></p>
+      <div class="upgrade">
+        <div id="offer">
+          <img id="upgradeImg" src="15.png" alt="Улучшение">
+          <p class="upgrade-name" id="upgradeName"></p>
+          <p class="upgrade-info" id="upgradeInfo"></p>
+          <button class="buy" type="button" id="buy">Купить улучшение</button>
+        </div>
+        <p class="upgrade-name" id="maxed" hidden>Все улучшения куплены!</p>
+        <p class="message" id="message"></p>
+      </div>
+    </section>
   </main>
 
 <script>
@@ -85,6 +127,18 @@
     [100, '12.png'], [150, '13.png'], [200, '14.png'], [250, '15.png']
   ];
 
+  const LEVEL_KEY = 'mamaPtitsaLevel';
+
+  // Улучшения покупаются по очереди
+  const UPGRADES = [
+    { img: '15.png', price: 10, power: 2, name: 'Слабенькие пальчики, надо подкачать!' },
+    { img: '13.png', price: 30, power: 3, name: 'Меллстрой качается' },
+    { img: '10.png', price: 42, power: 4, name: 'Улучшение клика' },
+    { img: '9.png',  price: 67, power: 5, name: 'Улучшение клика' },
+    { img: '8.png',  price: 69, power: 8, name: 'Улучшение клика' }
+  ];
+
+  const $ = id => document.getElementById(id);
   const scoreEl = document.getElementById('score');
   const bird = document.getElementById('bird');
   const clicker = document.getElementById('clicker');
@@ -97,11 +151,24 @@
     catch (e) { return 0; }
   }
 
-  function save() {
-    try { localStorage.setItem(KEY, score); } catch (e) {}
+  function loadLevel() {
+    try {
+      const n = parseInt(localStorage.getItem(LEVEL_KEY), 10) || 0;
+      return Math.min(Math.max(n, 0), UPGRADES.length);
+    } catch (e) { return 0; }
   }
 
+  function save() {
+    try {
+      localStorage.setItem(KEY, score);
+      localStorage.setItem(LEVEL_KEY, level);
+    } catch (e) {}
+  }
+
+  const clickPower = () => level ? UPGRADES[level - 1].power : 1;
+
   let score = load();
+  let level = loadLevel();
 
   function render() {
     scoreEl.textContent = score;
@@ -110,10 +177,21 @@
       if (score >= min) src = file;
     }
     if (bird.getAttribute('src') !== src) bird.src = src;
+
+    $('shopScore').textContent = score;
+    $('power').textContent = clickPower();
+    const next = UPGRADES[level];
+    $('offer').hidden = !next;
+    $('maxed').hidden = !!next;
+    if (next) {
+      $('upgradeImg').src = next.img;
+      $('upgradeName').textContent = next.name;
+      $('upgradeInfo').textContent = `(+${next.power} за клик) — Цена: ${next.price} кликов`;
+    }
   }
 
   clicker.addEventListener('click', () => {
-    score++;
+    score += clickPower();
     save();
     render();
     clicker.classList.add('pressed');
@@ -123,7 +201,37 @@
   document.getElementById('reset').addEventListener('click', () => {
     if (!confirm('Удалить весь прогресс?')) return;
     score = 0;
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    level = 0;
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(LEVEL_KEY);
+    } catch (e) {}
+    show('home');
+    render();
+  });
+
+  function show(name) {
+    ['home', 'donate', 'shop'].forEach(id => $(id).hidden = id !== name);
+    // кнопки сверху видны только на главной, корзина тоже
+    document.querySelector('.toolbar').hidden = name !== 'home';
+    $('message').textContent = '';
+  }
+
+  $('openDonate').addEventListener('click', () => show('donate'));
+  $('openShop').addEventListener('click', () => show('shop'));
+  document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => show('home')));
+
+  $('buy').addEventListener('click', () => {
+    const next = UPGRADES[level];
+    if (!next) return;
+    if (score < next.price) {
+      $('message').textContent = 'Не хватает очков';
+      return;
+    }
+    score -= next.price;
+    level++;
+    $('message').textContent = '';
+    save();
     render();
   });
 
