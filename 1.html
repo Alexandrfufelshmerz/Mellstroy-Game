@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ОБЩАГА</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;color:#fff;font-family:system-ui,Arial,sans-serif;user-select:none;
+    background:radial-gradient(circle at top,#4b2a8c 0%,#2b1860 45%,#170c3a 100%);
+    display:flex;flex-direction:column;align-items:center;padding:22px 14px 40px;gap:14px}
+  h1{margin:0;font-size:clamp(40px,11vw,64px);letter-spacing:3px;text-align:center;font-weight:900;
+    text-shadow:0 0 12px #ff2fa0,0 0 28px #ff2fa0,0 0 50px #a020f0}
+  .pill{background:linear-gradient(90deg,#ff1f8e,#e6157f);padding:6px 18px;border-radius:999px;font-weight:700;font-size:15px;
+    box-shadow:0 0 14px rgba(255,31,142,.6)}
+  .card{width:min(560px,100%);background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);border-radius:26px;
+    padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px;
+    box-shadow:0 0 40px rgba(160,60,255,.35)}
+  .side{width:100%;display:flex;justify-content:flex-end}
+  .side a{width:58px;height:58px;border-radius:16px;border:2px solid rgba(255,255,255,.35);background:#fff;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:30px;transition:transform .1s}
+  .side a:active{transform:scale(.92)}
+  .side a img{width:100%;height:100%;object-fit:cover}
+  #points{font-size:34px;font-weight:900;color:#ffd21f;text-shadow:0 0 14px rgba(255,190,0,.7)}
+  #track{position:relative;width:100%;height:210px;border:3px solid rgba(255,255,255,.7);border-radius:20px;
+    background:#3d1a73 url("19.png") center/cover no-repeat;overflow:hidden;box-shadow:inset 0 0 25px rgba(0,0,0,.5)}
+  #runner{position:absolute;left:0;bottom:12px;height:60px;width:60px;object-fit:contain}
+  #runner.fb{background:#ffd54a;border-radius:50%}
+  #msg{min-height:26px;font-size:17px;text-align:center;color:#e8dcff}
+  #clicker{width:min(230px,60vw);height:min(230px,60vw);object-fit:contain;cursor:pointer;border-radius:22px;
+    background:rgba(255,255,255,.06);box-shadow:0 0 25px rgba(255,47,160,.45);transition:transform .05s}
+  #clicker:active{transform:scale(.93)}
+  #clicker.fb{background:#ff8fd0}
+  .panel{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;width:100%}
+  button{font-size:18px;padding:11px 22px;border:2px solid rgba(255,255,255,.3);border-radius:14px;cursor:pointer;
+    background:rgba(255,255,255,.12);color:#fff;font-weight:800}
+  #mults button.active{background:linear-gradient(135deg,#ffd21f,#ff9d00);color:#3a1a00;border-color:#fff;
+    box-shadow:0 0 14px rgba(255,190,0,.7)}
+  #run{background:linear-gradient(135deg,#ff1f8e,#a020f0);padding:13px 38px;font-size:20px;box-shadow:0 0 18px rgba(255,31,142,.6)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #bet{width:min(240px,60vw);accent-color:#ff2fa0}
+  #betLabel{font-weight:700}
+  .hint{font-size:13px;color:#cdbaf5;text-align:center}
+</style>
+</head>
+<body>
+  <h1>ОБЩАГА</h1>
+  <div class="pill">Кликай, ставь и беги!</div>
+
+  <div class="card">
+    <div class="side">
+      <a href="https://alexandrfufelshmerz.github.io/Mellstroy-Game/" target="_blank" rel="noopener" id="link">
+        <img src="20.png" alt="" onerror="this.parentNode.textContent='🎮'">
+      </a>
+    </div>
+
+    <div id="points">Очки: 0</div>
+
+    <div id="track"><img id="runner" src="18.png" alt=""></div>
+    <div id="msg">Тапай по картинке, чтобы набивать очки!</div>
+
+    <img id="clicker" src="17.png" alt="клик">
+
+    <div class="panel" id="mults">
+      <button data-x="1" class="active">1x</button>
+      <button data-x="3">3x</button>
+      <button data-x="10">10x</button>
+    </div>
+    <div class="panel">
+      <input type="range" id="bet" min="0" max="0" value="0">
+      <span id="betLabel">Ставка: 0</span>
+    </div>
+    <div class="panel"><button id="run">Пробежать</button></div>
+    <div class="hint">1x — шанс 100%, 3x — 50%, 10x — 20%. Выигрыш = ставка × x и идёт в общий счёт.</div>
+  </div>
+
+<script>
+(() => {
+  const CHANCE = {1:1, 3:0.5, 10:0.2};
+  let points = 0, mult = 1, running = false;
+  try { points = parseInt(localStorage.getItem('pts')) || 0; } catch(e){}
+
+  const $ = id => document.getElementById(id);
+  const pEl=$('points'), bet=$('bet'), betLabel=$('betLabel'), runBtn=$('run'),
+        msg=$('msg'), runner=$('runner'), track=$('track'), clicker=$('clicker');
+
+  [runner, clicker].forEach(img => img.addEventListener('error', () => img.classList.add('fb')));
+
+  function save(){ try{ localStorage.setItem('pts', points); }catch(e){} }
+  function refresh(){
+    pEl.textContent = 'Очки: ' + points;
+    bet.max = points;
+    if (+bet.value > points) bet.value = points;
+    betLabel.textContent = 'Ставка: ' + bet.value;
+    runBtn.disabled = running || +bet.value < 1;
+    bet.disabled = running;
+    document.querySelectorAll('#mults button').forEach(b => b.disabled = running);
+  }
+
+  clicker.addEventListener('click', () => { points++; save(); refresh(); });
+  bet.addEventListener('input', refresh);
+  $('mults').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || running) return;
+    mult = +b.dataset.x;
+    document.querySelectorAll('#mults button').forEach(x => x.classList.toggle('active', x === b));
+  });
+
+  function animate(from, to, ms, flip) {
+    return new Promise(res => {
+      const t0 = performance.now();
+      runner.style.transform = flip ? 'scaleX(-1)' : 'none';
+      (function step(t){
+        const k = Math.min(1, (t - t0) / ms);
+        runner.style.left = (from + (to - from) * k) + 'px';
+        k < 1 ? requestAnimationFrame(step) : res();
+      })(t0);
+    });
+  }
+
+  runBtn.addEventListener('click', async () => {
+    const stake = +bet.value;
+    if (running || stake < 1 || stake > points) return;
+    running = true;
+    points -= stake; save(); refresh();
+    msg.textContent = `Забег на ${mult}x, ставка ${stake}...`;
+
+    const win = Math.random() < CHANCE[mult];
+    const maxX = track.clientWidth - runner.offsetWidth - 8;
+    runner.style.left = '0px';
+
+    if (win) {
+      await animate(0, maxX, 2500, false);
+      const prize = stake * mult;
+      points += prize; save();
+      msg.textContent = `🎉 Добежал! Выигрыш: ${prize}`;
+    } else {
+      const turn = maxX * (0.25 + Math.random() * 0.55);
+      await animate(0, turn, 1500 * (turn / maxX) + 400, false);
+      await new Promise(r => setTimeout(r, 250));
+      await animate(turn, 0, 1200, true);
+      msg.textContent = `😢 Развернулся. Потеряно: ${stake}`;
+    }
+    runner.style.transform = 'none';
+    running = false;
+    refresh();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
