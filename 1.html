@@ -7,71 +7,64 @@
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;min-height:100vh;color:#fff;font-family:system-ui,Arial,sans-serif;user-select:none;
-    background:radial-gradient(circle at top,#4b2a8c 0%,#2b1860 45%,#170c3a 100%);
-    display:flex;flex-direction:column;align-items:center;padding:22px 14px 40px;gap:14px}
-  h1{margin:0;font-size:clamp(40px,11vw,64px);letter-spacing:3px;text-align:center;font-weight:900;
-    text-shadow:0 0 12px #ff2fa0,0 0 28px #ff2fa0,0 0 50px #a020f0}
-  .pill{background:linear-gradient(90deg,#ff1f8e,#e6157f);padding:6px 18px;border-radius:999px;font-weight:700;font-size:15px;
-    box-shadow:0 0 14px rgba(255,31,142,.6)}
-  .card{width:min(560px,100%);background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);border-radius:26px;
-    padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px;
-    box-shadow:0 0 40px rgba(160,60,255,.35)}
-  .side{width:100%;display:flex;justify-content:flex-end}
-  .side a{width:58px;height:58px;border-radius:16px;border:2px solid rgba(255,255,255,.35);background:#fff;overflow:hidden;
-    display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:30px;transition:transform .1s}
-  .side a:active{transform:scale(.92)}
-  .side a img{width:100%;height:100%;object-fit:cover}
-  #points{font-size:34px;font-weight:900;color:#ffd21f;text-shadow:0 0 14px rgba(255,190,0,.7)}
-  #track{position:relative;width:100%;height:210px;border:3px solid rgba(255,255,255,.7);border-radius:20px;
-    background:#3d1a73 url("19.png") center/cover no-repeat;overflow:hidden;box-shadow:inset 0 0 25px rgba(0,0,0,.5)}
-  #runner{position:absolute;left:0;bottom:12px;height:60px;width:60px;object-fit:contain}
+    background:#2b1860 url("21.png") center/cover fixed no-repeat;
+    display:flex;flex-direction:column;align-items:center;padding:12px 12px 16px;gap:10px}
+  .head{display:flex;align-items:center;justify-content:center;gap:14px}
+  h1{margin:0;font-size:clamp(34px,9vw,52px);letter-spacing:3px;font-weight:900;color:#8b4a1c;
+    text-shadow:0 0 8px rgba(255,255,255,.75),0 2px 0 rgba(255,255,255,.5)}
+  .head a{width:48px;height:48px;border-radius:14px;border:2px solid rgba(255,255,255,.5);background:#fff;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:26px;transition:transform .1s}
+  .head a:active{transform:scale(.92)}
+  .head a img{width:100%;height:100%;object-fit:cover}
+  .card{width:min(460px,100%);background:rgba(20,8,50,.55);border:2px solid rgba(255,255,255,.2);border-radius:22px;
+    padding:12px;display:flex;flex-direction:column;align-items:center;gap:10px;
+    box-shadow:0 0 30px rgba(0,0,0,.4);backdrop-filter:blur(3px)}
+  #track{position:relative;width:100%;height:150px;border:3px solid rgba(255,255,255,.7);border-radius:16px;
+    background:#3d1a73 url("19.png") center/cover no-repeat;overflow:hidden;box-shadow:inset 0 0 20px rgba(0,0,0,.5)}
+  #runner{position:absolute;left:0;bottom:8px;height:80px;width:80px;object-fit:contain}
   #runner.fb{background:#ffd54a;border-radius:50%}
-  #msg{min-height:26px;font-size:17px;text-align:center;color:#e8dcff}
-  #clicker{width:min(230px,60vw);height:min(230px,60vw);object-fit:contain;cursor:pointer;border-radius:22px;
-    background:rgba(255,255,255,.06);box-shadow:0 0 25px rgba(255,47,160,.45);transition:transform .05s}
-  #clicker:active{transform:scale(.93)}
+  #points{font-size:28px;font-weight:900;color:#ffd21f;text-shadow:0 0 12px rgba(255,190,0,.7)}
+  #clicker{width:min(120px,32vw);height:min(120px,32vw);object-fit:contain;cursor:pointer;border-radius:16px;
+    background:rgba(255,255,255,.06);box-shadow:0 0 18px rgba(255,255,255,.25);transition:transform .05s}
+  #clicker:active{transform:scale(.92)}
   #clicker.fb{background:#ff8fd0}
-  .panel{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;width:100%}
-  button{font-size:18px;padding:11px 22px;border:2px solid rgba(255,255,255,.3);border-radius:14px;cursor:pointer;
-    background:rgba(255,255,255,.12);color:#fff;font-weight:800}
-  #mults button.active{background:linear-gradient(135deg,#ffd21f,#ff9d00);color:#3a1a00;border-color:#fff;
-    box-shadow:0 0 14px rgba(255,190,0,.7)}
-  #run{background:linear-gradient(135deg,#ff1f8e,#a020f0);padding:13px 38px;font-size:20px;box-shadow:0 0 18px rgba(255,31,142,.6)}
+  .panel{display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;align-items:center;width:100%}
+  button{font-size:16px;padding:9px 16px;border:2px solid rgba(255,255,255,.3);border-radius:12px;cursor:pointer;
+    color:#fff;font-weight:800}
+  #mults button{background:#8e1b1b}
+  #mults button.active{background:#ff2a2a;border-color:#fff;box-shadow:0 0 14px rgba(255,40,40,.8)}
+  #run{background:linear-gradient(135deg,#2ecc40,#12961f);padding:9px 22px;font-size:17px;box-shadow:0 0 14px rgba(46,204,64,.6)}
   button:disabled{opacity:.45;cursor:not-allowed}
-  #bet{width:min(240px,60vw);accent-color:#ff2fa0}
-  #betLabel{font-weight:700}
-  .hint{font-size:13px;color:#cdbaf5;text-align:center}
+  #bet{flex:1;max-width:240px;accent-color:#ff2a2a}
+  #betLabel{font-weight:700;font-size:15px;min-width:90px}
 </style>
 </head>
 <body>
-  <h1>ОБЩАГА</h1>
-  <div class="pill">Кликай, ставь и беги!</div>
+  <div class="head">
+    <h1>ОБЩАГА</h1>
+    <a href="https://alexandrfufelshmerz.github.io/Mellstroy-Game/" target="_blank" rel="noopener">
+      <img src="20.png" alt="" onerror="this.parentNode.textContent='🎮'">
+    </a>
+  </div>
 
   <div class="card">
-    <div class="side">
-      <a href="https://alexandrfufelshmerz.github.io/Mellstroy-Game/" target="_blank" rel="noopener" id="link">
-        <img src="20.png" alt="" onerror="this.parentNode.textContent='🎮'">
-      </a>
-    </div>
-
-    <div id="points">Очки: 0</div>
-
     <div id="track"><img id="runner" src="18.png" alt=""></div>
-    <div id="msg">Тапай по картинке, чтобы набивать очки!</div>
+    <div id="points">Очки: 0</div>
 
     <img id="clicker" src="17.png" alt="клик">
 
-    <div class="panel" id="mults">
-      <button data-x="1" class="active">1x</button>
-      <button data-x="3">3x</button>
-      <button data-x="10">10x</button>
+    <div class="panel">
+      <div class="panel" id="mults" style="width:auto">
+        <button data-x="1" class="active">1x</button>
+        <button data-x="3">3x</button>
+        <button data-x="10">10x</button>
+      </div>
+      <button id="run">Пробежать</button>
     </div>
     <div class="panel">
       <input type="range" id="bet" min="0" max="0" value="0">
       <span id="betLabel">Ставка: 0</span>
     </div>
-    <div class="panel"><button id="run">Пробежать</button></div>
-    <div class="hint">1x — шанс 100%, 3x — 50%, 10x — 20%. Выигрыш = ставка × x и идёт в общий счёт.</div>
   </div>
 
 <script>
@@ -82,7 +75,7 @@
 
   const $ = id => document.getElementById(id);
   const pEl=$('points'), bet=$('bet'), betLabel=$('betLabel'), runBtn=$('run'),
-        msg=$('msg'), runner=$('runner'), track=$('track'), clicker=$('clicker');
+        runner=$('runner'), track=$('track'), clicker=$('clicker');
 
   [runner, clicker].forEach(img => img.addEventListener('error', () => img.classList.add('fb')));
 
@@ -122,7 +115,6 @@
     if (running || stake < 1 || stake > points) return;
     running = true;
     points -= stake; save(); refresh();
-    msg.textContent = `Забег на ${mult}x, ставка ${stake}...`;
 
     const win = Math.random() < CHANCE[mult];
     const maxX = track.clientWidth - runner.offsetWidth - 8;
@@ -130,15 +122,12 @@
 
     if (win) {
       await animate(0, maxX, 2500, false);
-      const prize = stake * mult;
-      points += prize; save();
-      msg.textContent = `🎉 Добежал! Выигрыш: ${prize}`;
+      points += stake * mult; save();
     } else {
       const turn = maxX * (0.25 + Math.random() * 0.55);
       await animate(0, turn, 1500 * (turn / maxX) + 400, false);
       await new Promise(r => setTimeout(r, 250));
       await animate(turn, 0, 1200, true);
-      msg.textContent = `😢 Развернулся. Потеряно: ${stake}`;
     }
     runner.style.transform = 'none';
     running = false;
