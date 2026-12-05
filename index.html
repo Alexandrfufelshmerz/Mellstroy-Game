@@ -95,6 +95,13 @@
   .achievement span { color: #a9a6bd; font-size: 17px; }
   .achievement.locked { opacity: .55; }
   .achievement.unlocked { border-color: #ffd60a; }
+  .item { border: 0; color: #fff; cursor: pointer; font-family: inherit; }
+  .compact .items { max-height: 32vh; overflow-y: auto; }
+  .craft-title { margin-top: 12px; padding-top: 10px; border-top: 2px solid rgba(255, 255, 255, .15); color: #ffd60a; font-size: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: min(250px, 100%); margin: 8px auto 0; padding: 6px; background: #333; border-radius: 12px; }
+  .cell { display: flex; aspect-ratio: 1; overflow: hidden; padding: 0; border: 2px solid #555; border-radius: 6px; background: #222; cursor: pointer; }
+  .cell img { width: 100%; height: 100%; object-fit: cover; }
+  .cell.result { background: #ff1744; border-color: #ffd60a; box-shadow: 0 0 16px #ffd60a; }
 </style>
 </head>
 <body>
@@ -142,6 +149,9 @@
       <h2>Инвентарь персонажей</h2>
       <div class="items" id="items"></div>
       <p class="power" id="empty">Пока пусто</p>
+      <h3 class="craft-title">Крафт</h3>
+      <p class="power">Нажимайте на предмет, чтобы вставить его в сетку</p>
+      <div class="grid" id="grid"></div>
     </section>
 
     <section id="achievements" hidden>
@@ -190,15 +200,22 @@
   ];
 
   const INV_KEY = 'mamaPtitsaInventory';
-  const LOOT = [8, 9, 10, 11, 12, 16];
+  const LOOT = [8, 9, 10, 11, 12, 13, 16, 17];
   const SPIN_PRICE = 10;
 
-  const TAPS_KEY = 'mamaPtitsaTaps';
+  const BEST_KEY = 'mamaPtitsaBest';
   const ACHIEVEMENTS = [
-    { taps: 67, name: '67' },
-    { taps: 100, name: 'Во-во, нормон' },
-    { taps: 1000, name: 'Это сон?' }
+    { points: 67, name: '67' },
+    { points: 100, name: 'Во-во, нормон' },
+    { points: 1000, name: 'Это сон?' }
   ];
+
+  // по краям всегда 8, ссылка зависит от середины
+  const RECIPES = {
+    17: 'https://alexandrfufelshmerz.github.io/Mellstroy-Game/1.html',
+    13: 'https://alexandrfufelshmerz.github.io/Mellstroy-Game/2.html'
+  };
+  const grid = Array(9).fill(null);
 
   const $ = id => document.getElementById(id);
   const scoreEl = document.getElementById('score');
@@ -228,7 +245,7 @@
   function save() {
     try {
       localStorage.setItem(INV_KEY, JSON.stringify(inventory));
-      localStorage.setItem(TAPS_KEY, taps);
+      localStorage.setItem(BEST_KEY, best);
       localStorage.setItem(KEY, score);
       localStorage.setItem(LEVEL_KEY, level);
     } catch (e) {}
@@ -239,9 +256,10 @@
   let score = load();
   let level = loadLevel();
   let inventory = loadInventory();
-  // число нажатий считается отдельно: покупки его не уменьшают
-  let taps = 0;
-  try { taps = parseInt(localStorage.getItem(TAPS_KEY), 10) || 0; } catch (e) {}
+  // рекорд очков: траты его не уменьшают
+  let best = 0;
+  try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+  best = Math.max(best, score);
 
   function render() {
     scoreEl.textContent = score;
@@ -252,15 +270,21 @@
     if (bird.getAttribute('src') !== src) bird.src = src;
 
     $('achievementList').innerHTML = ACHIEVEMENTS.map(a => {
-      const done = taps >= a.taps;
-      return `<div class="achievement ${done ? 'unlocked' : 'locked'}"><b>${done ? a.name : 'Заблокировано'}</b><span>Нужно кликнуть ${a.taps} раз</span></div>`;
+      const done = best >= a.points;
+      return `<div class="achievement ${done ? 'unlocked' : 'locked'}"><b>${done ? a.name : 'Заблокировано'}</b><span>Нужно набрать очков: ${a.points}</span></div>`;
     }).join('');
     $('casinoScore').textContent = score;
-    const owned = LOOT.filter(n => inventory[n]);
-    $('empty').hidden = owned.length > 0;
+    const left = n => (Number(inventory[n]) || 0) - grid.filter(x => x === n).length;
+    const owned = LOOT.filter(n => left(n) > 0);
+    $('empty').hidden = LOOT.some(n => inventory[n]);
     $('items').innerHTML = owned.map(n =>
-      `<div class="item"><img src="${n}.png" alt="Лут"><div class="count">Кол-во: ${Number(inventory[n])}</div></div>`
+      `<button type="button" class="item" data-n="${n}"><img src="${n}.png" alt="Лут"><div class="count">Кол-во: ${left(n)}</div></button>`
     ).join('');
+    const link = grid.every((x, i) => i === 4 || x === 8) ? RECIPES[grid[4]] : null;
+    $('grid').innerHTML = grid.map((n, i) => {
+      if (i === 4 && link) return '<button type="button" class="cell result" data-i="4" aria-label="Результат крафта"></button>';
+      return `<button type="button" class="cell" data-i="${i}">${n ? `<img src="${n}.png" alt="Лут">` : ''}</button>`;
+    }).join('');
     $('shopScore').textContent = score;
     $('power').textContent = clickPower();
     const next = UPGRADES[level];
@@ -275,7 +299,7 @@
 
   clicker.addEventListener('click', () => {
     score += clickPower();
-    taps++;
+    best = Math.max(best, score);
     save();
     render();
     clicker.classList.add('pressed');
@@ -287,11 +311,12 @@
     score = 0;
     level = 0;
     inventory = {};
-    taps = 0;
+    best = 0;
+    grid.fill(null);
     $('lootImg').src = '1.png';
     try {
       localStorage.removeItem(INV_KEY);
-      localStorage.removeItem(TAPS_KEY);
+      localStorage.removeItem(BEST_KEY);
       localStorage.removeItem(KEY);
       localStorage.removeItem(LEVEL_KEY);
     } catch (e) {}
@@ -305,6 +330,8 @@
     document.querySelector('.toolbar').hidden = name !== 'home';
     document.body.classList.toggle('compact', name !== 'home');
     window.scrollTo(0, 0);
+    grid.fill(null);
+    render();
     $('message').textContent = '';
     $('casinoMessage').textContent = '';
     if (name === 'casino') $('lootImg').src = '1.png';
@@ -325,6 +352,25 @@
     $('lootImg').src = n + '.png';
     $('casinoMessage').textContent = '';
     save();
+    render();
+  });
+
+  $('items').addEventListener('click', e => {
+    const item = e.target.closest('.item');
+    const free = grid.indexOf(null);
+    if (!item || free < 0) return;
+    grid[free] = Number(item.dataset.n);
+    render();
+  });
+
+  $('grid').addEventListener('click', e => {
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    if (cell.classList.contains('result')) {
+      location.href = RECIPES[grid[4]];
+      return;
+    }
+    grid[Number(cell.dataset.i)] = null;
     render();
   });
 
